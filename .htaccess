@@ -1,0 +1,11 @@
+RewriteEngine On
+
+# Redirigir todo el tráfico a public/
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ public/$1 [L]
+
+# Prevenir acceso directo a archivos sensibles
+<FilesMatch "^\.">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

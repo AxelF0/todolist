@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API - Todo List</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        .response {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success {
+            border-left: 4px solid #28a745;
+        }
+        .error {
+            border-left: 4px solid #dc3545;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .endpoint {
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test API - Todo List</h1>
+        
+        <!-- Test GET all todos -->
+        <div class="test-section">
+            <div class="endpoint">GET /todos</div>
+            <button onclick="testGetAll()">Obtener todas las tareas</button>
+            <div id="getAllResponse" class="response"></div>
+        </div>
+
+        <!-- Test GET single todo -->
+        <div class="test-section">
+            <div class="endpoint">GET /todos/{id}</div>
+            <input type="number" id="getTodoId" placeholder="ID de la tarea" value="1">
+            <button onclick="testGetOne()">Obtener tarea por ID</button>
+            <div id="getOneResponse" class="response"></div>
+        </div>
+
+        <!-- Test POST create todo -->
+        <div class="test-section">
+            <div class="endpoint">POST /todos</div>
+            <input type="text" id="newTitle" placeholder="Título de la tarea" value="Nueva tarea de prueba">
+            <textarea id="newDescription" placeholder="Descripción" rows="2">Esta es una descripción de prueba</textarea>
+            <button onclick="testCreate()">Crear nueva tarea</button>
+            <div id="createResponse" class="response"></div>
+        </div>
+
+        <!-- Test PUT update todo -->
+        <div class="test-section">
+            <div class="endpoint">PUT /todos/{id}</div>
+            <input type="number" id="updateId" placeholder="ID" value="1">
+            <input type="text" id="updateTitle" placeholder="Nuevo título" value="Tarea actualizada">
+            <textarea id="updateDescription" placeholder="Nueva descripción" rows="2">Descripción actualizada</textarea>
+            <label>
+                <input type="checkbox" id="updateIsDone"> Marcar como completada
+            </label>
+            <button onclick="testUpdate()">Actualizar tarea</button>
+            <div id="updateResponse" class="response"></div>
+        </div>
+
+        <!-- Test PATCH toggle complete -->
+        <div class="test-section">
+            <div class="endpoint">PATCH /todos/{id}/toggle</div>
+            <input type="number" id="toggleId" placeholder="ID de la tarea" value="1">
+            <button onclick="testToggle()">Cambiar estado completado</button>
+            <div id="toggleResponse" class="response"></div>
+        </div>
+
+        <!-- Test DELETE todo -->
+        <div class="test-section">
+            <div class="endpoint">DELETE /todos/{id}</div>
+            <input type="number" id="deleteId" placeholder="ID de la tarea" value="5">
+            <button onclick="testDelete()">Eliminar tarea</button>
+            <div id="deleteResponse" class="response"></div>
+        </div>
+
+        <!-- Test special endpoint -->
+        <div class="test-section">
+            <div class="endpoint">POST /todos/action (Endpoint especial de la prueba)</div>
+            <select id="actionType">
+                <option value="create">Crear</option>
+                <option value="update">Actualizar</option>
+            </select>
+            <input type="number" id="actionId" placeholder="ID (solo para actualizar)" value="2">
+            <input type="text" id="actionTitle" placeholder="Título" value="Tarea desde endpoint especial">
+            <button onclick="testSpecialEndpoint()">Ejecutar acción</button>
+            <div id="specialResponse" class="response"></div>
+        </div>
+    </div>
+
+    <script>
+        // URL base de la API - ajusta según tu configuración
+        const API_URL = window.location.origin + window.location.pathname.replace('/test-api.html', '');
+
+        function showResponse(elementId, data, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.textContent = JSON.stringify(data, null, 2);
+            element.className = `response ${isSuccess ? 'success' : 'error'}`;
+        }
+
+        async function testGetAll() {
+            try {
+                const response = await fetch(`${API_URL}/todos`);
+                const data = await response.json();
+                showResponse('getAllResponse', data, response.ok);
+            } catch (error) {
+                showResponse('getAllResponse', { error: error.message }, false);
+            }
+        }
+
+        async function testGetOne() {
+            const id = document.getElementById('getTodoId').value;
+            try {
+                const response = await fetch(`${API_URL}/todos/${id}`);
+                const data = await response.json();
+                showResponse('getOneResponse', data, response.ok);
+            } catch (error) {
+                showResponse('getOneResponse', { error: error.message }, false);
+            }
+        }
+
+        async function testCreate() {
+            const title = document.getElementById('newTitle').value;
+            const description = document.getElementById('newDescription').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/todos`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        title: title,
+                        description: description,
+                        is_done: 'false'
+                    })
+                });
+                const data = await response.json();
+                showResponse('createResponse', data, response.ok);
+                if (response.ok) {
+                    testGetAll(); // Actualizar la lista
+                }
+            } catch (error) {
+                showResponse('createResponse', { error: error.message }, false);
+            }
+        }
+
+        async function testUpdate() {
+            const id = document.getElementById('updateId').value;
+            const title = document.getElementById('updateTitle').value;
+            const description = document.getElementById('updateDescription').value;
+            const is_done = document.getElementById('updateIsDone').checked;
+            
+            try {
+                const response = await fetch(`${API_URL}/todos/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        title: title,
+                        description: description,
+                        is_done: is_done ? '1' : '0'
+                    })
+                });
+                const data = await response.json();
+                showResponse('updateResponse', data, response.ok);
+            } catch (error) {
+                showResponse('updateResponse', { error: error.message }, false);
+            }
+        }
+
+        async function testToggle() {
+            const id = document.getElementById('toggleId').value;
+            try {
+                const response = await fetch(`${API_URL}/todos/${id}/toggle`, {
+                    method: 'PATCH'
+                });
+                const data = await response.json();
+                showResponse('toggleResponse', data, response.ok);
+            } catch (error) {
+                showResponse('toggleResponse', { error: error.message }, false);
+            }
+        }
+
+        async function testDelete() {
+            const id = document.getElementById('deleteId').value;
+            if (!confirm(`¿Seguro que quieres eliminar la tarea ${id}?`)) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/todos/${id}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                showResponse('deleteResponse', data, response.ok);
+                if (response.ok) {
+                    testGetAll(); // Actualizar la lista
+                }
+            } catch (error) {
+                showResponse('deleteResponse', { error: error.message }, false);
+            }
+        }
+
+        async function testSpecialEndpoint() {
+            const action = document.getElementById('actionType').value;
+            const id = document.getElementById('actionId').value;
+            const title = document.getElementById('actionTitle').value;
+            
+            const params = new URLSearchParams({
+                action: action,
+                title: title,
+                description: 'Creado desde endpoint especial'
+            });
+            
+            if (action === 'update') {
+                params.append('id', id);
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/todos/action`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: params
+                });
+                const data = await response.json();
+                showResponse('specialResponse', data, response.ok);
+            } catch (error) {
+                showResponse('specialResponse', { error: error.message }, false);
+            }
+        }
+
+        // Cargar todas las tareas al iniciar
+        window.onload = testGetAll;
+    </script>
+</body>
+</html>
